@@ -1,0 +1,868 @@
+<!DOCTYPE html> 
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Calculator App</title>
+        <script>
+            if (typeof module === 'object') {
+                window.tempModule = module;
+                module = undefined;
+            }
+        </script>
+
+        
+        <script src="https://www.desmos.com/api/v1.8/calculator.js?apiKey=dcb31709b452b1cf9dc26972add0fda6"></script>
+
+        <script>
+            if (window.tempModule) {
+            module = window.tempModule;
+        }
+        </script>
+        <script>
+            const { ipcRenderer } = require('electron');
+            ipcRenderer.on('message', (event, message) => {
+                console.log(message);
+            });
+        </script>
+        
+        <style>
+            body {
+                background-color: #D2FFCC;
+                margin: 0;
+                display: flex;
+                flex-direction: column;
+                height: 100vh;
+                overflow: hidden;
+
+            }
+
+            .app_header {
+                height: 50px;
+                display: flex;
+                align-items: center;
+                padding-left: 10px;
+            }
+
+            .menu_mode {
+                font-size: 24px;
+                background: none;
+                border: none;
+                cursor: pointer;
+                padding: 5px 15px;
+                border-radius: 5px;
+            }
+
+            .menu_mode:hover {
+                background-color: rgba(0,0,0,0.1);
+            }
+
+            .menu_equation {
+                font-size: 24px;
+                background: none;
+                border: none;
+                cursor: pointer;
+                padding: 5px 15px;
+                border-radius: 5px;
+            }
+
+            .menu_equation:hover {
+                background-color: rgba(0,0,0,0.1);
+            }
+
+            .menu_inequation {
+                font-size: 24px;
+                background: none;
+                border: none;
+                cursor: pointer;
+                padding: 5px 15px;
+                border-radius: 5px;
+            }
+
+            .menu_inequation:hover {
+                background-color: rgba(0,0,0,0.1);
+            }
+
+            .mode-title {
+                font-size: 20px;
+                font-weight: bold;
+                margin-left: 10px;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            }
+
+            .calculator_container {
+                flex-grow: 1; 
+                display: flex;
+            }
+
+            .mode_container {
+                width: 100%;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                flex-grow: 1;
+            }
+
+            .overlay {
+                position: fixed; top: 0; left: 0;
+                width: 100vw; height: 100vh;
+                background-color: rgba(0, 0, 0, 0.4);
+                z-index: 99; 
+                opacity: 0;  
+                pointer-events: none;
+                transition: opacity 0.3s ease;
+            }
+
+            .overlay.active {
+                opacity: 1;
+                pointer-events: auto; 
+            }
+
+            .side_bar {
+                position: fixed; top: 0; left: 0;
+                width: 250px; height: 100vh;
+                background-color: #f3f3f3;
+                box-shadow: 2px 0 5px rgba(0,0,0,0.2);
+                z-index: 100; 
+    
+                transform: translateX(-100%); 
+                transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            }
+
+            .side_bar.open {
+                transform: translateX(0);
+            }
+
+            .side_bar2 {
+                position: fixed; top: 0; left: 0;
+                width: 250px; height: 100vh;
+                background-color: #f3f3f3;
+                box-shadow: 2px 0 5px rgba(0,0,0,0.2);
+                z-index: 100; 
+    
+                transform: translateX(-100%); 
+                transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            }
+
+            .side_bar2.open {
+                transform: translateX(0);
+            }
+
+            .side_bar3 {
+                position: fixed; top: 0; left: 0;
+                width: 250px; height: 100vh;
+                background-color: #f3f3f3;
+                box-shadow: 2px 0 5px rgba(0,0,0,0.2);
+                z-index: 100; 
+    
+                transform: translateX(-100%); 
+                transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            }
+
+            .side_bar3.open {
+                transform: translateX(0);
+            }
+
+            .mode_list {
+                list-style: none; 
+                padding: 0; 
+                margin-top: 60px;
+            }
+
+            .mode_list li {
+                padding: 15px 20px;
+                font-size: 18px;
+                font-family: 'Segoe UI', sans-serif;
+                cursor: pointer;
+            }
+
+            .mode_list li:hover { background-color: #e0e0e0; }
+            .mode_list li.active {
+                font-weight: bold;
+                border-left: 4px solid #0078D7;
+                background-color: #e0e0e0;
+            }
+
+            .equation_list {
+                list-style: none; 
+                padding: 0; 
+                margin-top: 60px;
+            }
+
+            .equation_list li {
+                padding: 15px 20px;
+                font-size: 18px;
+                font-family: 'Segoe UI', sans-serif;
+                cursor: pointer;
+            }
+
+            .equation_list li:hover{
+                background-color: #e0e0e0; 
+            }
+
+            .equation_list li.active {
+                font-weight: bold;
+                border-left: 4px solid #0078D7;
+                background-color: #e0e0e0;
+            }
+
+            .inequation_list {
+                list-style: none; 
+                padding: 0; 
+                margin-top: 60px;
+            }
+
+            .inequation_list li {
+                padding: 15px 20px;
+                font-size: 18px;
+                font-family: 'Segoe UI', sans-serif;
+                cursor: pointer;
+            }
+
+            .inequation_list li:hover {
+                background-color: #e0e0e0;
+            }
+
+            .inequation_list li.active {
+                font-weight: bold;
+                border-left: 4px solid #0078D7;
+                background-color: #e0e0e0;
+            }
+
+            .hidden {
+                display: none !important;
+            }
+
+            .calculator1 {
+                display: grid;
+                grid-template-rows: 50px 80px 1fr;
+                width: 100%;
+                flex-grow: 1;
+                padding: 5px;
+                box-sizing: border-box;
+            }
+
+            .calculator2 {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+            }
+
+            .calculator3 {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+            }
+
+            .calculator4 {
+                display: grid;
+                grid-template-rows: 50px 80px 1fr;
+                width: 100%;
+                flex-grow: 1;
+                padding: 5px;
+                box-sizing: border-box;
+            }
+
+            #inputScreen {
+                flex-shrink: 0;       
+                min-height: 180px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                margin-bottom: 10px;
+            }
+
+            #outputScreen {
+                flex-shrink: 0;
+                min-height: 40px;
+            }
+
+            #inputScreen2 {
+                flex-shrink: 0;       
+                min-height: 180px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                margin-bottom: 10px;
+            }
+
+            #outputScreen2 {
+                flex-shrink: 0;
+                min-height: 40px;
+            }
+
+            .keypad1 {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                grid-template-rows: repeat(6, 1fr);
+                padding: 5px;
+                gap: 5px;
+                width: 100%;
+                height: 100%;
+                box-sizing: border-box;
+            }
+
+            .keypad2 {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                grid-template-rows: repeat(7, 1fr);
+                padding: 5px;
+                gap: 5px; 
+                width: 100%;
+                flex-grow: 1;
+                box-sizing: border-box;
+            }
+
+            .keypad3 {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                grid-template-rows: repeat(7, 1fr);
+                padding: 5px;
+                gap: 5px; 
+                width: 100%;
+                flex-grow: 1;
+                box-sizing: border-box;
+            }
+            
+            .operator_button1 {
+                font-size: 150%;
+            }
+
+            .delCurrent_button1 {
+                font-size: 150%;
+            }
+
+            .delAll_button1 {
+                font-size: 150%;
+            }
+
+            .delEach_button1 {
+                font-size: 150%;
+            }
+
+            .function_button1 {
+                font-size: 150%;
+            }
+
+            .basic_button1 {
+                font-size: 150%;
+            }
+
+            .negating_button1 {
+                font-size: 150%;
+            }
+
+            .decimal_button1 {
+                font-size: 150%;
+            }
+
+            .result_button1 {
+                font-size: 150%;
+            }
+
+            .pi_button2 {
+                font-size:150%;
+            }
+
+            .pi_button3 {
+                font-size:150%;
+            }
+
+            .pi_button4 {
+                font-size: 150%;
+            }
+
+            .exponential_button2 {
+                font-size:150%;
+            }
+
+            .exponential_button3 {
+                font-size:150%;
+            }
+
+            .exponential_button4 {
+                font-size: 150%;
+            }
+
+            .logarithm_button2 {
+                font-size:150%;
+            }
+            
+            .logarithm_button3 {
+                font-size:150%;
+            }
+
+            .logarithm_button4 {
+                font-size: 150%;
+            }
+
+            .function_button2 {
+                font-size:150%;
+            }
+
+            .function_button3 {
+                font-size:150%;
+            }
+
+            .function_button4 {
+                font-size: 150%;
+            }
+
+            .e_button2 {
+                font-size: 150%;
+            }
+
+            .e_button3 {
+                font-size: 150%;
+            }
+
+            .e_button4 {
+                font-size: 150%;
+            }
+
+            .delAll_button2 {
+                font-size: 150%;
+            }
+
+            .delAll_button3 {
+                font-size: 150%;
+            }
+
+            .delAll_button4 {
+                font-size: 150%;
+            }
+
+            .delEach_button2 {
+                font-size: 150%;
+            }
+
+            .delEach_button3 {
+                font-size: 150%;
+            }
+
+            .delEach_button4 {
+                font-size: 150%;
+            }
+
+            .left_parenthesis_button2 {
+                font-size: 150%;
+            }
+
+            .left_parenthesis_button3 {
+                font-size: 150%;
+            }
+
+            .left_parenthesis_button4 {
+                font-size: 150%;
+            }
+
+            .right_parenthesis_button2 {
+                font-size: 150%;
+            }
+
+            .right_parenthesis_button3 {
+                font-size: 150%;
+            }
+
+            .right_parenthesis_button4 {
+                font-size: 150%;
+            }
+
+            .operator_button2 {
+                font-size: 150%;
+            }
+
+            .operator_button3 {
+                font-size: 150%;
+            }
+
+            .operator_button4 {
+                font-size: 150%;
+            }
+
+            .decimal_button2 {
+                font-size: 150%;
+            }
+
+            .decimal_button3 {
+                font-size: 150%;
+            }
+
+            .decimal_button4 {
+                font-size: 150%;
+            }
+
+            .result_button2 {
+                font-size: 150%;
+            }
+
+            .result_button3 {
+                font-size: 150%;
+            }
+
+            .result_button4 {
+                font-size: 150%;
+            }
+
+            .basic_button2 {
+                font-size: 150%;
+            }
+
+            .basic_button3 {
+                font-size: 150%;
+            }
+
+            .basic_button4 {
+                font-size: 150%;
+            }
+
+            .special_button4 {
+                font-size: 150%;
+            }
+
+            .trigo_button4 {
+                font-size: 150%;
+            }
+
+            .delCurrent_button4 {
+                font-size: 150%;
+            }
+
+            .negating_button4 {
+                font-size: 150%;
+            }
+
+            #current_equation {
+                font-size: 150%;
+                padding: 0 20px;
+                display: flex;
+                align-items: flex-end;
+                color: #555;
+            }
+
+            #current_equation4 {
+                font-size: 150%;
+                padding: 0 20px;
+                display: flex;
+                align-items: flex-end;
+                color: #555;
+            }
+
+            #main_screen {
+                font-size: 200%;
+                padding: 0 20px;
+                font-weight: bold;
+            }
+
+            #main_screen4 {
+                font-size: 200%;
+                padding: 0 20px;
+                font-weight: bold;
+            }
+
+            #outputScreen, #outputScreen2 {
+                flex-shrink: 0;
+                min-height: 50px;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                text-align: center;
+                font-size: 24px;
+                font-weight: bold;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                color: #2c3e50;
+                margin-bottom: 15px;
+            }
+
+            .equation_row, .equation_row1, .equation_row2, .equation_row3 {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 15px;
+                margin-bottom: 10px;
+                font-size: 24px;
+            }
+
+            .inequation_row {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 15px;
+                margin-bottom: 10px;
+                font-size: 24px;
+            }
+
+            .slot_container {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 5px;
+            }
+
+            .slot_label {
+                font-size: 18px;
+                font-weight: bold;
+                font-style: italic;
+                color: #555;
+            }
+
+            .history_panel {
+                width: 250px;
+                background-color: #f3f3f3;
+                border-left: 2px solid #ddd;
+                display: flex;
+                flex-direction: column;
+                flex-shrink: 0;
+                height: 100%;
+            }
+
+            .history_title {
+                font-size: 20px;
+                font-weight: bold;
+                padding: 15px;
+                text-align: center;
+                border-bottom: 2px solid #ddd;
+                font-family: 'Segoe UI', sans-serif;
+            }
+
+            .history_list {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+                overflow-y: auto;
+                flex-grow: 1;
+                height: 0;
+            }
+
+            .history_list li {
+                padding: 15px 20px;
+                text-align: right;
+                border-bottom: 1px solid #eaeaea;
+                cursor: pointer;
+                transition: background 0.2s;
+            }
+
+            .history_list li:hover {
+                background-color: #e0e0e0;
+            }
+
+            .hist_eq {
+                font-size: 16px;
+                color: #666;
+                margin-bottom: 5px;
+            }
+
+            .hist_res {
+                font-size: 24px;
+                font-weight: bold;
+                color: #000;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="app_header">
+            <button class="menu_mode" id="menuMode">&#9776;</button>
+            <span class="mode_title">Standard</span>
+        </div>
+        <div class="side_bar" id="sideBar">
+            <ul class="mode_list">
+                <li id="menu_standard" class="active">Standard</li>
+                <li id="menu_scientific">Scientific</li>
+                <li id="menu_equation">Equation Solving</li>
+                <li id="menu_inequation">Inequation Solving</li>
+                <li id="menu_desmos">Desmos</li>
+            </ul>
+        </div>
+        <div class="overlay" id="overlay1"></div>
+        <div class="calculator_container">
+            <div id="standard_mode" class="mode_container">
+            <div class="calculator1">
+                <div id="current_equation"></div>
+                <div id="main_screen">0</div>
+                <div class="keypad1">
+                    <button class="operator_button1">&#37;</button>
+                    <button class="delCurrent_button1">CE</button>
+                    <button class="delAll_button1">C</button>
+                    <button class="delEach_button1">DEL</button>
+                    <button class="function_button1">1/x</button>
+                    <button class="function_button1">x<sup>2</sup></button>
+                    <button class="function_button1"><sup>2</sup>&radic;x</button>
+                    <button class="operator_button1">&#247;</button>
+                    <button class="basic_button1">7</button>
+                    <button class="basic_button1">8</button>
+                    <button class="basic_button1">9</button>
+                    <button class="operator_button1">&#215;</button>
+                    <button class="basic_button1">4</button>
+                    <button class="basic_button1">5</button>
+                    <button class="basic_button1">6</button>
+                    <button class="operator_button1">&#8722;</button>
+                    <button class="basic_button1">1</button>
+                    <button class="basic_button1">2</button>
+                    <button class="basic_button1">3</button>
+                    <button class="operator_button1">&#43;</button>
+                    <button class="negating_button1">+/-</button>
+                    <button class="basic_button1">0</button>
+                    <button class="decimal_button1">.</button>
+                    <button class="result_button1">&#61;</button>
+                </div>
+            </div>
+        </div>
+            <div id="equation_solving" class="mode_container hidden">
+                <div class="calculator2">
+                <div id="inputScreen" class="equation_input_screen"></div>
+                <div id="outputScreen" class="equation_output_screen"></div>
+                <div class="choosing_equation">
+                    <button class="menu_equation" id="menuEquation">&#9776; Function</button>
+                </div>
+                <div class="side_bar2" id="sideBar2">
+                    <ul class="equation_list">
+                        <li id="quad_equation" class="active">ax^2 + bx + c = 0</li>
+                        <li id="cubic_equation">ax^3 + bx^2 + cx + d = 0</li>
+                        <li id="two_sys_equation">ax + by = c</li>
+                        <li id="three_sys_equation">ax + by + cz = d</li>
+                    </ul>
+                </div>
+                <div class="overlay" id="overlay2"></div>
+                <div class="keypad2">
+                    <button class="function_button2">!</button>
+                    <button class="pi_button2">&#960;</button>
+                    <button class="e_button2">e</button>
+                    <button class="delAll_button2">C</button>
+                    <button class="delEach_button2">DEL</button>
+                    <button class="function_button2">x<sup>2</sup></button>
+                    <button class="function_button2">1/x</button>
+                    <button class="function_button2">|x|</button>
+                    <button class="function_button2"><sup>2</sup>&radic;x</button>
+                    <button class="exponential_button2">x^y</button>
+                    <button class="logarithm_button2">log(x)y</button>
+                    <button class="basic_button2">0</button>
+                    <button class="basic_button2">1</button>
+                    <button class="basic_button2">2</button>
+                    <button class="basic_button2">3</button>
+                    <button class="basic_button2">4</button>
+                    <button class="basic_button2">5</button>
+                    <button class="basic_button2">6</button>
+                    <button class="basic_button2">7</button>
+                    <button class="basic_button2">8</button>
+                    <button class="basic_button2">9</button>
+                    <button class="operator_button2">&#247;</button>
+                    <button class="operator_button2">&#215;</button>
+                    <button class="operator_button2">&#8722;</button>
+                    <button class="operator_button2">&#43;</button>
+                    <button class="function_button2">+/-</button>
+                    <button class="decimal_button2">.</button>
+                    <button class="result_button2">=</button>
+                </div>
+            </div>
+            </div>
+            <div id="inequation_solving" class="mode_container hidden">
+                <div class="calculator3">
+                <div id="inputScreen2" class="inequation_input_screen"></div>
+                <div id="outputScreen2" class="inequation_output_screen"></div>
+                <div class="choosing_equation2">
+                    <button class="menu_inequation" id="menuInequation">&#9776; Function</button>
+                </div>
+                <div class="side_bar3" id="sideBar3">
+                    <ul class="inequation_list">
+                        <li id="quad_inequation_greater" class="active">ax^2 + bx + c &#62; 0</li>
+                        <li id="quad_inequation_less">ax^2 + bx + c &#60; 0</li>
+                        <li id="quad_inequation_greater_equal">ax^2 + bx + c &#8805; 0</li>
+                        <li id="quad_inequation_less_equal">ax^2 + bx + c &#8804; 0</li>
+                        <li id="cubic_inequation_greater">ax^3 + bx^2 + cx + d &#62; 0</li>
+                        <li id="cubic_inequation_less">ax^3 + bx^2 + cx + d &#60; 0</li>
+                        <li id="cubic_inequation_greater_equal">ax^3 + bx^2 + cx + d &#8805; 0</li>
+                        <li id="cubic_inequation_less_equal">ax^3 + bx^2 + cx + d &#8804; 0</li>
+                    </ul>
+                </div>
+                <div class="overlay" id="overlay3"></div>
+                <div class="keypad2">
+                    <button class="function_button3">!</button>
+                    <button class="pi_button3">&#960;</button>
+                    <button class="e_button3">e</button>
+                    <button class="delAll_button3">C</button>
+                    <button class="delEach_button3">DEL</button>
+                    <button class="function_button3">x<sup>2</sup></button>
+                    <button class="function_button3">1/x</button>
+                    <button class="function_button3">|x|</button>
+                    <button class="function_button3"><sup>2</sup>&radic;x</button>
+                    <button class="exponential_button3">x^y</button>
+                    <button class="logarithm_button3">log(x)y</button>
+                    <button class="basic_button3">0</button>
+                    <button class="basic_button3">1</button>
+                    <button class="basic_button3">2</button>
+                    <button class="basic_button3">3</button>
+                    <button class="basic_button3">4</button>
+                    <button class="basic_button3">5</button>
+                    <button class="basic_button3">6</button>
+                    <button class="basic_button3">7</button>
+                    <button class="basic_button3">8</button>
+                    <button class="basic_button3">9</button>
+                    <button class="operator_button3">&#247;</button>
+                    <button class="operator_button3">&#215;</button>
+                    <button class="operator_button3">&#8722;</button>
+                    <button class="operator_button3">&#43;</button>
+                    <button class="function_button3">+/-</button>
+                    <button class="decimal_button3">.</button>
+                    <button class="result_button3">=</button>
+            </div>
+            </div>
+            </div>
+            <div id="scientific_solving" class="mode_container hidden">
+                <div class="calculator4">
+                    <div id="current_equation4"></div>
+                    <div id="main_screen4">0</div>
+                    <div class="keypad3">
+                        <button class="pi_button4">&#960;</button>
+                        <button class="e_button4">e</button>
+                        <button class="function_button4">!</button>
+                        <button class="delAll_button4">C</button>
+                        <button class="delCurrent_button4">CE</button>
+                        <button class="delEach_button4">DEL</button>
+                        <button class="function_button4">x<sup>3</sup></button>
+                        <button class="function_button4">x<sup>2</sup></button>
+                        <button class="function_button4">1/x</button>
+                        <button class="function_button4">|x|</button>
+                        <button class="operator_button4">x^y</button>
+                        <button class="operator_button4"><sup></sup>&radic;</button>
+                        <button class="function_button4"><sup>2</sup>&radic;x</button>
+                        <button class="function_button4"><sup>3</sup>&radic;x</sup></button>
+                        <button class="function_button4">2<sup>x</sup></button>
+                        <button class="operator_button4">log(x)y</button>
+                        <button class="function_button4">e^x</button>
+                        <button class="trigo_button4">Sin(x)</button>
+                        <button class="trigo_button4">Cos(x)</button>
+                        <button class="trigo_button4">Tan(x)</button>
+                        <button class="trigo_button4">Sin^(-1)(x)</button>
+                        <button class="trigo_button4">Cos^(-1)(x)</button>
+                        <button class="trigo_button4">Tan^(-1)(x)</button>
+                        <button class="basic_button4">0</button>
+                        <button class="basic_button4">1</button>
+                        <button class="basic_button4">2</button>
+                        <button class="basic_button4">3</button>
+                        <button class="basic_button4">4</button>
+                        <button class="basic_button4">5</button>
+                        <button class="basic_button4">6</button>
+                        <button class="basic_button4">7</button>
+                        <button class="basic_button4">8</button>
+                        <button class="basic_button4">9</button>
+                        <button class="operator_button4">&#247;</button>
+                        <button class="operator_button4">&#215;</button>
+                        <button class="operator_button4">&#8722;</button>
+                        <button class="operator_button4">&#43;</button>
+                        <button class="negating_button4">+/-</button>
+                        <button class="decimal_button4">.</button>
+                        <button class="result_button4">=</button>
+                    </div>
+                </div>
+            </div>
+            <div id="desmos_solving" class="mode_container hidden">
+                <div id="calculator5" style="width: 100%; height: 100%; flex-grow: 1;"></div>
+            </div>
+            <div class="history_panel" id="historyPanel">
+                <div class="history_title">History</div>
+                <ul class="history_list" id="historyList">
+                </ul>
+            </div>
+            </div>
+        <script type="module" src="./controller/mainApp.js"></script>
+    </body>
+</html>
